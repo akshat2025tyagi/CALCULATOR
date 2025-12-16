@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Basic Calculator</title>
+ <style>
+ /* Basic Styling for the entire page */
+ body {
+ font-family: Arial, sans-serif;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ min-height: 100vh;
+ margin: 0;
+ background-color: #f0f0f0; /* Light gray solid background */
+ }
+ /* Calculator Container */
+ .calculator {
+ background-color: #333; /* Dark background for the calculator body */
+ padding: 20px;
+ border-radius: 10px;
+ box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+ width: 300px; /* Fixed width */
+ }
+ /* Display Screen */
+ #display {
+ width: 100%;
+ height: 60px;
+ background-color: #222; /* Darker background for the screen */
+ color: #fff;
+ text-align: right;
+ margin-bottom: 10px;
+ padding: 10px;
+ font-size: 2em;
+ border: none;
+ border-radius: 5px;
+ box-sizing: border-box; /* Include padding in the height/width */
+ }
+ /* Buttons Grid */
+ .buttons {
+ display: grid;
+ grid-template-columns: repeat(4, 1fr); /* 4 columns of equal width */
+ gap: 10px;
+ }
+ /* Individual Buttons */
+ .btn {
+ padding: 15px;
+ font-size: 1.2em;
+ border: none;
+ border-radius: 5px;
+ cursor: pointer;
+ transition: background-color 0.2s;
+ color: #fff;
+ background-color: #555; /* Default button color */
+ }
+ .btn:active {
+ transform: scale(0.98);
+ }
+ /* Operation Buttons (e.g., +, -, x, /) */
+ .btn.operator {
+ background-color: #ff9500; /* Orange color */
+ }
+ /* Equal Button */
+ .btn.equal {
+ background-color: #4CAF50; /* Green color */
+ grid-column: span 2; /* Make the equals button span two columns */
+ }
+ /* Clear Button */
+ .btn.clear {
+ background-color: #d9534f; /* Reddish color for clear */
+ grid-column: span 2;
+ }
+ /* Zero Button (spans two columns) */
+ .btn.zero {
+ grid-column: span 2;
+ }
+ /* Hover effects */
+ .btn:hover:not(.operator):not(.equal):not(.clear) {
+ background-color: #666;
+ }
+ .btn.operator:hover {
+ background-color: #e08e00;
+ }
+ .btn.equal:hover {
+ background-color: #45a049;
+ }
+ .btn.clear:hover {
+ background-color: #c9302c;
+ }
+ </style>
+</head>
+<body>
+<div class="calculator">
+ <!-- Display screen -->
+ <input type="text" id="display" value="0" readonly>
+ <div class="buttons">
+ <!-- Row 1 -->
+ <button class="btn clear" onclick="clearDisplay()">C</button>
+ <button class="btn operator" onclick="appendToDisplay('/')">/</button>
+
+ <!-- Row 2 -->
+ <button class="btn" onclick="appendToDisplay('7')">7</button>
+ <button class="btn" onclick="appendToDisplay('8')">8</button>
+ <button class="btn" onclick="appendToDisplay('9')">9</button>
+ <button class="btn operator" onclick="appendToDisplay('*')">*</button>
+
+ <!-- Row 3 -->
+ <button class="btn" onclick="appendToDisplay('4')">4</button>
+ <button class="btn" onclick="appendToDisplay('5')">5</button>
+ <button class="btn" onclick="appendToDisplay('6')">6</button>
+ <button class="btn operator" onclick="appendToDisplay('-')">-</button>
+ <!-- Row 4 -->
+ <button class="btn" onclick="appendToDisplay('1')">1</button>
+ <button class="btn" onclick="appendToDisplay('2')">2</button>
+ <button class="btn" onclick="appendToDisplay('3')">3</button>
+ <button class="btn operator" onclick="appendToDisplay('+')">+</button>
+ <!-- Row 5 -->
+ <button class="btn zero" onclick="appendToDisplay('0')">0</button>
+ <button class="btn" onclick="appendToDisplay('.')">.</button>
+ <button class="btn equal" onclick="calculateResult()">=</button>
+ </div>
+</div>
+<script>
+ const display = document.getElementById('display');
+ let currentInput = '0';
+ let previousResult = '';
+ let operator = null;
+ let expectingNewInput = true;
+ // Initialize display content
+ display.value = currentInput;
+ /**
+ * Clears the display and resets the calculator state.
+ */
+ function clearDisplay() {
+ currentInput = '0';
+ previousResult = '';
+ operator = null;
+ expectingNewInput = true;
+ display.value = currentInput;
+ }
+ /**
+ * Appends a number or operator to the display/input string.
+ * @param {string} value The button value (number, dot, or operator).
+ */
+ function appendToDisplay(value) {
+ // If the value is a number or dot
+ if (!isNaN(parseFloat(value)) || value === '.') {
+ if (expectingNewInput) {
+ // If starting a new calculation or after an operator
+ currentInput = (value === '.') ? '0.' : value;
+ expectingNewInput = false;
+ } else if (value === '.' && currentInput.includes('.')) {
+ // Ignore multiple decimal points
+ return;
+ } else if (currentInput === '0' && value !== '.') {
+ // Replace initial zero with the new number
+ currentInput = value;
+ } else {
+ // Append the value
+ currentInput += value;
+ }
+ } else {
+ // Value is an operator (+, -, *, /)
+ if (operator && !expectingNewInput) {
+ // If there's a pending operation, calculate the result first
+ calculateResult();
+ }
+ // Store the current input as the first operand
+ previousResult = parseFloat(currentInput);
+ operator = value;
+ expectingNewInput = true; // Next input will start a new number
+ }
+ display.value = currentInput;
+ }
+ /**
+ * Calculates the final result based on the stored previous result, operator,
+and current input.
+ */
+ function calculateResult() {
+ if (operator === null || expectingNewInput) {
+ // Nothing to calculate or waiting for the second operand
+ return;
+ }
+ const secondOperand = parseFloat(currentInput);
+ let result;
+ try {
+ switch (operator) {
+ case '+':
+ result = previousResult + secondOperand;
+ break;
+ case '-':
+ result = previousResult - secondOperand;
+ break;
+ case '*':
+ result = previousResult * secondOperand;
+ break;
+ case '/':
+ if (secondOperand === 0) {
+ display.value = "Error: Div by 0";
+ clearDisplay();
+ return;
+ }
+ result = previousResult / secondOperand;
+ break;
+ default:
+ return;
+ }
+ // Update state
+ currentInput = result.toString();
+ previousResult = '';
+ operator = null;
+ expectingNewInput = true;
+ display.value = currentInput;
+ } catch (e) {
+ display.value = "Error";
+ clearDisplay();
+ }
+ }
+</script>
+</body>
+</html>
